@@ -1,0 +1,8 @@
+[common.worldGenerator]
+    enableDistantGeneration = false
+
+[common.multiThreading]
+    numberOfThreads = 2
+
+[server]
+    enableServerGeneration = false
