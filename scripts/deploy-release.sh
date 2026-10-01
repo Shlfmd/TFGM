@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Resolve a published serverpack locally; the host downloads and stages it.
+# Reuse the owning orchestration's staging, graceful shutdown and cold backup.
 set -euo pipefail
 
 if (($# != 4)) || [[ -z $1 || -z $2 || -z $3 || -z $4 ]]; then
@@ -7,48 +7,17 @@ if (($# != 4)) || [[ -z $1 || -z $2 || -z $3 || -z $4 ]]; then
 	exit 2
 fi
 host=$1 dir=$2 repo=$3 tag=$4
-if [[ $host == -* ]]; then
-	printf 'error: HOST must not begin with a dash\n' >&2
+orchestrator=$(dirname -- "${BASH_SOURCE[0]}")/../../../scripts/kube.sh
+if [[ ! -f $orchestrator || -L $orchestrator ]]; then
+	printf 'error: safe deployment requires the workspace root scripts/kube.sh; no files changed\n' >&2
+	printf 'Use the owning workspace: SHELFMD_KUBE_DATA_ROOT=DIR TFGM_RELEASE_TAG=TAG just kube deploy HOST tfgm\n' >&2
 	exit 2
 fi
-
-cd "$(dirname "$0")/.."
-
-# ssh joins its command arguments into a remote shell command. Quote each
-# argument for that shell before invoking bash on the other end.
-shell_quote() {
-	local value=${1//\'/\'\\\'\'}
-	printf "'%s'" "$value"
-}
-
-if [[ $tag == latest ]]; then
-	tag=$(gh release view --repo "$repo" --json tagName -q .tagName)
-fi
-[[ -n $tag ]] || {
-	printf 'error: no release tag found\n' >&2
-	exit 1
-}
-asset=$(gh release view "$tag" --repo "$repo" --json assets \
-	-q '[.assets[].name | select(endswith("-serverpack.zip"))][0] // empty')
-[[ -n $asset ]] || {
-	printf 'error: no serverpack asset in release %s\n' "$tag" >&2
-	exit 1
-}
-
-# GitHub release download paths must be URL path segments, not shell input.
-for segment in "${repo%%/*}" "${repo#*/}" "$tag" "$asset"; do
-	if [[ ! $segment =~ ^[a-zA-Z0-9._-]+$ ]]; then
-		printf 'error: unsafe release path segment: %s\n' "$segment" >&2
-		exit 1
-	fi
-done
-if [[ $repo != */* || $repo == */*/* ]]; then
-	printf 'error: expected REPO as owner/name\n' >&2
-	exit 2
-fi
-url="https://github.com/$repo/releases/download/$tag/$asset"
-printf 'deploying %s (%s), downloaded on %s\n' "$tag" "$asset" "$host"
-remote_script="bash -s -- $(shell_quote "$dir") $(shell_quote "$url") $(shell_quote "$asset")"
-remote="nix-shell -p libarchive curl --run $(shell_quote "$remote_script")"
-scripts/ssh.sh ssh "$host" "$remote" <scripts/deploy-serverpack.sh
-printf 'deployed %s on %s, start or restart to apply\n' "$tag" "$host"
+# Preserve explicit selection and transport settings. The root requires HOST,
+# stages before shutdown, verifies a cold backup and installs before applying
+# Kubernetes resources; none of these operations is a globally atomic rollout.
+export SHELFMD_KUBE_DATA_ROOT=$dir TFGM_REPO=$repo TFGM_RELEASE_TAG=$tag
+if [[ -n ${TFGM_SSH_IDENTITY_FILE:-} ]]; then export SHELFMD_SSH_IDENTITY_FILE=$TFGM_SSH_IDENTITY_FILE; fi
+if [[ -n ${TFGM_SSH_CONFIG:-} ]]; then export SHELFMD_SSH_CONFIG=$TFGM_SSH_CONFIG; fi
+if [[ -n ${TFGM_BACKUPS:-} ]]; then export SHELFMD_KUBE_BACKUPS=$TFGM_BACKUPS; fi
+exec bash "$orchestrator" deploy "$host" tfgm
