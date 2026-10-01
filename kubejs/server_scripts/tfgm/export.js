@@ -17,14 +17,13 @@
 // world/stats/*.json directly but player coordinates are omitted by design. Public
 // data does not need to be *all* public.
 
-const Files = Java.loadClass("java.nio.file.Files");
-const Paths = Java.loadClass("java.nio.file.Paths");
-const OpenOption = Java.loadClass("java.nio.file.StandardOpenOption");
-const CopyOption = Java.loadClass("java.nio.file.StandardCopyOption");
-const JavaString = Java.loadClass("java.lang.String");
-const System = Java.loadClass("java.lang.System");
+const FileUtils = Java.loadClass("org.apache.commons.io.FileUtils");
+const Ticker = Java.loadClass("com.google.common.base.Ticker");
+const Long = Java.loadClass("java.lang.Long");
+const CLOCK = Ticker.systemTicker();
 
-const SCHEMA_VERSION = 1;
+// Rhino's JSON writer preserves Java Longs instead of emitting floating-point tokens.
+const SCHEMA_VERSION = Long.valueOf(1);
 const EXPORT_DIR = "world/tfgm-export";
 const LIVE_PATH = EXPORT_DIR + "/live.json";
 const LIVE_TMP = EXPORT_DIR + "/live.json.tmp";
@@ -40,32 +39,24 @@ let lastTickNano = 0;
 const tickMs = []; // rolling per-tick durations, newest pushed, capped at MSPT_WINDOW
 
 function ensureDir() {
-  const dir = Paths.get(EXPORT_DIR);
-  if (!Files.exists(dir)) {
-    Files.createDirectories(dir);
-  }
+  FileUtils.forceMkdir(FileUtils.getFile(EXPORT_DIR));
 }
 
 // tmp-write then rename: a same-filesystem move is atomic on Linux, so the data
 // service never reads a half-written live.json.
 function writeLive(text) {
-  const bytes = new JavaString(text).getBytes(UTF8);
-  const tmp = Paths.get(LIVE_TMP);
-  Files.write(tmp, bytes);
-  Files.move(tmp, Paths.get(LIVE_PATH), CopyOption.REPLACE_EXISTING);
+  const tmp = FileUtils.getFile(LIVE_TMP);
+  FileUtils.writeStringToFile(tmp, text, UTF8, false);
+  if (!tmp.renameTo(FileUtils.getFile(LIVE_PATH))) {
+    throw new Error("could not replace " + LIVE_PATH);
+  }
 }
 
 function appendEvent(obj) {
   try {
     ensureDir();
-    const line = JSON.stringify(obj) + "\n";
-    const bytes = new JavaString(line).getBytes(UTF8);
-    Files.write(
-      Paths.get(EVENTS_PATH),
-      bytes,
-      OpenOption.CREATE,
-      OpenOption.APPEND,
-    );
+    let line = JSON.stringify(obj) + "\n";
+    FileUtils.writeStringToFile(FileUtils.getFile(EVENTS_PATH), line, UTF8, true);
   } catch (e) {
     console.error("[tfgm-export] failed to append event: " + e);
   }
@@ -99,10 +90,10 @@ function worldTime(server) {
     /* keep null */
   }
   try {
-    const calendar = TFC.calendar.getCalendar(overworld);
-    const ticks = calendar.getCalendarTicks();
+    let calendar = TFC.calendar.getCalendar(overworld);
+    let ticks = calendar.getCalendarTicks();
     out.day = Math.floor(Number(ticks) / 24000);
-    const month = TFC.calendar.getMonthOfYear(
+    let month = TFC.calendar.getMonthOfYear(
       ticks,
       calendar.getCalendarDaysInMonth(),
     );
@@ -126,7 +117,7 @@ function playerList(server) {
   const players = server.players;
   const out = [];
   for (let i = 0; i < players.size(); i++) {
-    const p = players.get(i);
+    let p = players.get(i);
     let dimension = null;
     try {
       dimension = String(p.level.dimension().location());
@@ -148,13 +139,11 @@ function buildLive(server) {
   const players = playerList(server);
   return {
     schemaVersion: SCHEMA_VERSION,
-    generatedAt: Number(System.currentTimeMillis()),
+    generatedAt: Long.valueOf(Date.now()),
     server: {
       uptimeSeconds:
         startEpochMs > 0
-          ? Math.floor(
-              (Number(System.currentTimeMillis()) - startEpochMs) / 1000,
-            )
+          ? Math.floor((Date.now() - startEpochMs) / 1000)
           : 0,
       mspt: Math.round(mspt * 10) / 10,
       tps: Math.round(tps * 10) / 10,
@@ -166,7 +155,7 @@ function buildLive(server) {
 }
 
 ServerEvents.loaded((event) => {
-  startEpochMs = Number(System.currentTimeMillis());
+  startEpochMs = Long.valueOf(Date.now());
   try {
     ensureDir();
   } catch (e) {
@@ -180,7 +169,7 @@ ServerEvents.loaded((event) => {
 });
 
 ServerEvents.tick((event) => {
-  const now = Number(System.nanoTime());
+  const now = Number(CLOCK.read());
   if (lastTickNano > 0) {
     tickMs.push((now - lastTickNano) / 1000000);
     if (tickMs.length > MSPT_WINDOW) {
@@ -206,7 +195,7 @@ ServerEvents.tick((event) => {
 PlayerEvents.loggedIn((event) => {
   appendEvent({
     schemaVersion: SCHEMA_VERSION,
-    ts: Number(System.currentTimeMillis()),
+    ts: Long.valueOf(Date.now()),
     type: "join",
     player: String(event.player.username),
     uuid: String(event.player.getUuid()),
@@ -216,7 +205,7 @@ PlayerEvents.loggedIn((event) => {
 PlayerEvents.loggedOut((event) => {
   appendEvent({
     schemaVersion: SCHEMA_VERSION,
-    ts: Number(System.currentTimeMillis()),
+    ts: Long.valueOf(Date.now()),
     type: "leave",
     player: String(event.player.username),
     uuid: String(event.player.getUuid()),
@@ -232,7 +221,7 @@ PlayerEvents.death((event) => {
   }
   appendEvent({
     schemaVersion: SCHEMA_VERSION,
-    ts: Number(System.currentTimeMillis()),
+    ts: Long.valueOf(Date.now()),
     type: "death",
     player: String(event.player.username),
     uuid: String(event.player.getUuid()),
