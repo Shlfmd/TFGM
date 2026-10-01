@@ -66,10 +66,6 @@ cmd +command:
 mc-restart:
     bash scripts/server-service.sh mc-restart
 
-# Kubernetes console logs alongside RCON commands (not the legacy service journal).
-console:
-    bin/tfgmctl --host "$TFGM_HOST" --rcon-port "$TFGM_RCON_PORT"
-
 # Install the Forge dedicated server runtime on the host (once).
 bootstrap:
     bash scripts/bootstrap-forge.sh "$TFGM_HOST" "$TFGM_DIR" "$TFGM_JAVA" "$TFGM_FORGE"
