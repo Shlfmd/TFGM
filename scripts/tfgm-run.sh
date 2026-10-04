@@ -3,6 +3,12 @@
 # Run the server under bwrap (uid 65534, host net) on openjdk17.
 set -euo pipefail
 cd "@DIR@"
+for marker in .shelfmd-pack-transaction .shelfmd-deployment; do
+	if [[ -e $marker || -L $marker ]]; then
+		printf 'Pending transaction; recover %s before starting Minecraft\n' "$marker" >&2
+		exit 1
+	fi
+done
 
 JVM_ARGS=()
 if [[ -f user_jvm_args.txt ]]; then
