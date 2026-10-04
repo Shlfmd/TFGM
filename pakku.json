@@ -12,6 +12,7 @@
         "kubejs/data",
         "kubejs/server_scripts",
         "config/bluemap",
+        "!config/bluemap/packs/TFGM_generated/**",
         "config/DistantHorizons.toml",
         "DiscordIntegration-Data"
     ],

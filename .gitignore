@@ -14,3 +14,6 @@ shaderpacks/
 
 .rcon-secret
 .discord.env
+
+# Generated at server startup from installed mods and KubeJS builders.
+config/bluemap/packs/TFGM_generated/
