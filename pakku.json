@@ -1,6 +1,6 @@
 {
     "name": "TFGM",
-    "version": "0.13.10",
+    "version": "0.13.18",
     "overrides": [
         "mods",
         "config/bettercombat/fallback_compatibility.json",
@@ -59,8 +59,8 @@
     },
     "parent": {
         "id": "https://github.com/TerraFirmaGreg-Team/Modpack-Modern.git",
-        "version": "0a5c05d7"
+        "version": "7557caa5"
     },
-    "parent_lock_hash": "57468d4c800e16e3325b36e655e89ca41c639063ebaa17b7b0c5b8ff6f4d90ba",
-    "parent_config_hash": "8d08beeeb9e30faeff88876eb02b2a86d229d04e98004841f257fe2cfa817300"
+    "parent_lock_hash": "8a48af5d5b637fd49948741ac9bfcf29625f8864b30fe12b64937035c69b32bd",
+    "parent_config_hash": "c89b2c7cf6fe4e27b65aa61332095d2d4e664957f6571deca6b646942960e401"
 }
