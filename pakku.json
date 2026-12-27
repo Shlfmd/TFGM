@@ -47,6 +47,12 @@
         "extra-delight-unofficial-port": {
             "side": "BOTH"
         },
+        "via-romana": {
+            "update_strategy": "NONE"
+        },
+        "superfancyclouds-refabricated": {
+            "side": "CLIENT"
+        },
         "survivors-delight": {
             "update_strategy": "NONE"
         },
