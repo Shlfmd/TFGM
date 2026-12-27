@@ -1877,7 +1877,7 @@
             "files": [
                 {
                     "type": "curseforge",
-                    "file_name": "DistantHorizons-3.3.0-1.20.1-fabric-forge.jar",
+                    "file_name": "DistantHorizons-3.5.0-1.20.1-fabric-forge.jar",
                     "mc_versions": [
                         "1.20.1"
                     ],
@@ -1886,16 +1886,16 @@
                         "forge"
                     ],
                     "release_type": "release",
-                    "url": "https://edge.forgecdn.net/files/8907/237/DistantHorizons-3.3.0-1.20.1-fabric-forge.jar",
-                    "id": "8907237",
+                    "url": "https://edge.forgecdn.net/files/10567/572/DistantHorizons-3.5.0-1.20.1-fabric-forge.jar",
+                    "id": "10567572",
                     "parent_id": "508933",
                     "hashes": {
-                        "sha1": "d144553e1b20f11343b1d1e4d5a5a3673563e949",
-                        "md5": "53427353febdb9b0f4d6611a04f2368b"
+                        "sha1": "58d5d44ee88c754567f5e37b564b94342f2cf88b",
+                        "md5": "4427837656cbdd66afb16fede4a9b2ab"
                     },
                     "required_dependencies": [],
-                    "size": 27629859,
-                    "date_published": "2026-09-17T21:50:19.933Z"
+                    "size": 29747257,
+                    "date_published": "2026-12-24T04:48:50.010Z"
                 }
             ]
         },
