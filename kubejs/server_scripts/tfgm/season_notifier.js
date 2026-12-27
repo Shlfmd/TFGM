@@ -45,7 +45,7 @@ function capitalize(name) {
 }
 
 function currentMonth(server) {
-  const calendar = TFC.calendar.getCalendar(server.overworld);
+  const calendar = TFC.calendar.getCalendar(server.overworld());
   return TFC.calendar.getMonthOfYear(
     calendar.getCalendarTicks(),
     calendar.getCalendarDaysInMonth(),
