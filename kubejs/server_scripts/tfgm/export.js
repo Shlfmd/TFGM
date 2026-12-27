@@ -23,11 +23,13 @@ const Long = Java.loadClass("java.lang.Long");
 const CLOCK = Ticker.systemTicker();
 
 // Rhino's JSON writer preserves Java Longs instead of emitting floating-point tokens.
-const SCHEMA_VERSION = Long.valueOf(1);
+const SCHEMA_VERSION = Long.valueOf("1");
+// Rhino cannot disambiguate the two varargs overloads of getFile.
+const getFile = FileUtils["getFile(java.lang.String[])"];
 const EXPORT_DIR = "world/tfgm-export";
-const LIVE_PATH = EXPORT_DIR + "/live.json";
-const LIVE_TMP = EXPORT_DIR + "/live.json.tmp";
-const EVENTS_PATH = EXPORT_DIR + "/events.jsonl";
+const LIVE_PATH = getFile([EXPORT_DIR, "live.json"]);
+const LIVE_TMP = getFile([EXPORT_DIR, "live.json.tmp"]);
+const EVENTS_PATH = getFile([EXPORT_DIR, "events.jsonl"]);
 
 const WRITE_INTERVAL = 100; // ticks between live.json writes (~5s at 20 TPS)
 const MSPT_WINDOW = 100; // ticks averaged into the reported MSPT
@@ -38,16 +40,19 @@ let startEpochMs = 0;
 let lastTickNano = 0;
 const tickMs = []; // rolling per-tick durations, newest pushed, capped at MSPT_WINDOW
 
+function epochMillis() {
+  return Long.valueOf(String(Date.now()));
+}
+
 function ensureDir() {
-  FileUtils.forceMkdir(FileUtils.getFile(EXPORT_DIR));
+  FileUtils.forceMkdir(getFile([EXPORT_DIR]));
 }
 
 // tmp-write then rename: a same-filesystem move is atomic on Linux, so the data
 // service never reads a half-written live.json.
 function writeLive(text) {
-  const tmp = FileUtils.getFile(LIVE_TMP);
-  FileUtils.writeStringToFile(tmp, text, UTF8, false);
-  if (!tmp.renameTo(FileUtils.getFile(LIVE_PATH))) {
+  FileUtils.writeStringToFile(LIVE_TMP, text, UTF8, false);
+  if (!LIVE_TMP.renameTo(LIVE_PATH)) {
     throw new Error("could not replace " + LIVE_PATH);
   }
 }
@@ -56,7 +61,7 @@ function appendEvent(obj) {
   try {
     ensureDir();
     let line = JSON.stringify(obj) + "\n";
-    FileUtils.writeStringToFile(FileUtils.getFile(EVENTS_PATH), line, UTF8, true);
+    FileUtils.writeStringToFile(EVENTS_PATH, line, UTF8, true);
   } catch (e) {
     console.error("[tfgm-export] failed to append event: " + e);
   }
@@ -77,7 +82,7 @@ function meanMspt() {
 // guarded so a TFC API change, which is likely and I don't care to keep up to
 // date, degrades to nulls instead of killing the tick loop.
 function worldTime(server) {
-  const overworld = server.overworld;
+  const overworld = server.overworld();
   const out = {
     day: null,
     timeOfDay: null,
@@ -120,7 +125,7 @@ function playerList(server) {
     let p = players.get(i);
     let dimension = null;
     try {
-      dimension = String(p.level.dimension().location());
+      dimension = String(p.level.dimension);
     } catch (e) {
       /* leave null */
     }
@@ -139,7 +144,7 @@ function buildLive(server) {
   const players = playerList(server);
   return {
     schemaVersion: SCHEMA_VERSION,
-    generatedAt: Long.valueOf(Date.now()),
+    generatedAt: epochMillis(),
     server: {
       uptimeSeconds:
         startEpochMs > 0
@@ -155,7 +160,7 @@ function buildLive(server) {
 }
 
 ServerEvents.loaded((event) => {
-  startEpochMs = Long.valueOf(Date.now());
+  startEpochMs = epochMillis();
   try {
     ensureDir();
   } catch (e) {
@@ -195,7 +200,7 @@ ServerEvents.tick((event) => {
 PlayerEvents.loggedIn((event) => {
   appendEvent({
     schemaVersion: SCHEMA_VERSION,
-    ts: Long.valueOf(Date.now()),
+    ts: epochMillis(),
     type: "join",
     player: String(event.player.username),
     uuid: String(event.player.getUuid()),
@@ -205,14 +210,14 @@ PlayerEvents.loggedIn((event) => {
 PlayerEvents.loggedOut((event) => {
   appendEvent({
     schemaVersion: SCHEMA_VERSION,
-    ts: Long.valueOf(Date.now()),
+    ts: epochMillis(),
     type: "leave",
     player: String(event.player.username),
     uuid: String(event.player.getUuid()),
   });
 });
 
-PlayerEvents.death((event) => {
+EntityEvents.death("minecraft:player", (event) => {
   let cause = "unknown";
   try {
     cause = String(event.source.getMsgId());
@@ -221,10 +226,10 @@ PlayerEvents.death((event) => {
   }
   appendEvent({
     schemaVersion: SCHEMA_VERSION,
-    ts: Long.valueOf(Date.now()),
+    ts: epochMillis(),
     type: "death",
-    player: String(event.player.username),
-    uuid: String(event.player.getUuid()),
+    player: String(event.entity.username),
+    uuid: String(event.entity.getUuid()),
     cause: cause,
   });
 });
