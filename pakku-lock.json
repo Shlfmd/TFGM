@@ -3982,69 +3982,6 @@
             ]
         },
         {
-            "pakku_id": "GBFKNDiXNwng8Afy",
-            "type": "MOD",
-            "side": "BOTH",
-            "slug": {
-                "curseforge": "survivors-abilities",
-                "modrinth": "survivors-abilities"
-            },
-            "name": {
-                "curseforge": "Survivor's Abilities",
-                "modrinth": "Survivor's Abilities"
-            },
-            "id": {
-                "curseforge": "1354890",
-                "modrinth": "a4odN4zk"
-            },
-            "files": [
-                {
-                    "type": "curseforge",
-                    "file_name": "survivorsabilities-1.5.1-all.jar",
-                    "mc_versions": [
-                        "1.20.1"
-                    ],
-                    "loaders": [
-                        "forge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://edge.forgecdn.net/files/8491/392/survivorsabilities-1.5.1-all.jar",
-                    "id": "8491392",
-                    "parent_id": "1354890",
-                    "hashes": {
-                        "sha1": "3b0c118bd564b40b8ee9e5f81f871676d97989e3",
-                        "md5": "b66dcadde45496a2a49611220a24b329"
-                    },
-                    "required_dependencies": [
-                        "302973"
-                    ],
-                    "size": 714038,
-                    "date_published": "2026-07-23T03:31:21.307Z"
-                },
-                {
-                    "type": "modrinth",
-                    "file_name": "survivorsabilities-1.3.5-all.jar",
-                    "mc_versions": [
-                        "1.20.1"
-                    ],
-                    "loaders": [
-                        "forge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://cdn.modrinth.com/data/a4odN4zk/versions/rAyk86cO/survivorsabilities-1.3.5-all.jar",
-                    "id": "rAyk86cO",
-                    "parent_id": "a4odN4zk",
-                    "hashes": {
-                        "sha512": "9448181c71edfd13058cb2cb1d99d7246933aef069e1e928593ee4d3fd1a778d3a8d36c823812d92308aea8402b8c4b7e5bd8d40314e924efd061f844746e63d",
-                        "sha1": "2e984a35dcf7660342bd5fd892ab14db9f187576"
-                    },
-                    "required_dependencies": [],
-                    "size": 684166,
-                    "date_published": "2026-02-07T01:29:51.936964Z"
-                }
-            ]
-        },
-        {
             "pakku_id": "pH8UH830lY8Ivx8q",
             "pakku_links": [
                 "X2u0XORYC2RnNuAG",
